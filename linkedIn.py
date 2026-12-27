@@ -6,9 +6,21 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score, precision_score, recall_score
+from sklearn.metrics import precision_score
 
 st.set_page_config(page_title="The LinkedIn Lens", layout="wide")
+
+# Hide Streamlit's toolbar (Fork, GitHub and menu icons) for a cleaner look
+st.markdown(
+    """
+    <style>
+    [data-testid="stToolbar"] {display: none !important;}
+    [data-testid="stToolbarActions"] {display: none !important;}
+    #MainMenu {display: none !important;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 FEATURES = ["income", "education", "parent", "married", "female", "age"]
 LABELS = {"income": "Income", "education": "Education", "parent": "Parent",
@@ -55,63 +67,71 @@ def train_model():
 
 ss = load_data()
 model, y_test, test_probs = train_model()
-
-# ---------- Sidebar: About ----------
-with st.sidebar:
-    st.header("About this app")
-    st.markdown(
-        """
-**What it does**
-You tell it a few things about yourself, such as income, education and age, and
-it estimates the odds that you're on LinkedIn.
-
-**Why I built it**
-Most class models end up in a notebook nobody opens again. I wanted this one to
-be usable: raw survey data turned into a tool anyone can try, with the prediction
-tied to a decision a business actually makes, like who should see a LinkedIn ad.
-
-**The data**
-Pew Research Center asked about 1,260 U.S. adults whether they use LinkedIn.
-Every prediction here comes from their answers.
-
-**How accurate is it?**
-It's right about 7 times out of 10. That's useful, but it isn't magic. The model
-only knows six things about you, and the details that probably matter most, like
-your job or industry, weren't in the survey.
-
-**Who it's for**
-Mainly marketers deciding where to spend. If you're just curious where you land,
-that works too.
-"""
-    )
-    with st.expander("For the technical folks"):
-        st.markdown(
-            """
-- Logistic regression with standardized features
-- 80/20 stratified train/test split
-- AUC 0.79 on held-out data (a random forest scored 0.80; logistic regression
-  was kept because it is easier to explain)
-- Built with Python, pandas, scikit-learn, Streamlit and Altair
-- [Code on GitHub](https://github.com/eahashie/linkedIn-user-prediction-app)
-"""
-        )
-    st.divider()
-    st.markdown(
-        "Built by **Eunice Ahashie**  \n"
-        "[LinkedIn](https://www.linkedin.com/in/eunice-ahashie/) · "
-        "[GitHub](https://github.com/eahashie)"
-    )
 all_scores = model.predict_proba(ss[FEATURES])[:, 1]
 scaler = model.named_steps["standardscaler"]
 logit = model.named_steps["logisticregression"]
+
 
 st.title("The LinkedIn Lens")
 st.markdown("##### A demographic model of LinkedIn usage")
 st.write(
     "Are you likely to be on LinkedIn? Fill in a few details, click **Predict**, "
-    "and see where you land compared with everyone else in the survey. The "
-    "sidebar explains how it works."
+    "and see where you land compared with everyone else in the survey."
 )
+
+with st.expander("About this app"):
+    st.markdown("""
+**What it does:**  
+Enter a few details about yourself, such as income, education and age, and the
+app estimates how likely you are to use LinkedIn.
+
+**Why I built it:**  
+I wanted to take a class model further than a notebook. This app turns survey
+data into a tool anyone can use and connects the prediction to a real business
+decision: which people a company should target with LinkedIn ads.
+
+**The data:**  
+The model is trained on a Pew Research Center survey that asked U.S. adults
+whether they use LinkedIn. After removing incomplete answers, 1,260 responses
+were used.
+
+**How accurate is it?**  
+It predicts correctly about 7 out of 10 times. Because it only uses six
+demographic details, and not factors like job or industry, the results should
+be read as estimates.
+
+**Who it's for:**  
+Marketers deciding who to target, and anyone curious about how their profile
+compares with the survey.
+
+**For the technical folks:**
+
+*Data prep*
+- Source: Pew Research Center social media survey, 1,502 respondents
+- Target: `sm_li` = 1 if the respondent uses LinkedIn (question `web1h`), else 0. About 33% are users.
+- Features: income (1-9 scale), education (1-8 scale), age, and binary flags for parent, married and female
+- Removed "don't know" and refused answers (income > 9, education > 8, age > 98), leaving 1,260 rows
+
+*Model*
+- Scikit-learn pipeline: `StandardScaler` then `LogisticRegression` (L2 penalty, C = 1)
+- 80/20 train/test split, stratified on the target, `random_state=1257`
+- No class weighting, so the predicted probabilities stay calibrated. With balanced weights, an 82-year-old's score was inflated to 62%.
+- The model retrains from the CSV each time the app starts (under a second), which avoids version conflicts from loading a pickled model
+
+*Results on the 252 held-out rows*
+- ROC AUC: 0.79
+- At a 0.4 cutoff: 71% accuracy, 56% precision, 66% recall
+- Random forest (300 trees, min 10 samples per leaf) scored 0.80 AUC. I kept logistic regression because its coefficients are easier to explain, and the gain was small.
+
+*Strongest effects (odds ratios per step)*
+- Education +38%, income +28%, female -32%, each year of age -2.5%
+- Parent (+21%) and married (-14%) are weaker
+
+*How the "What drives your prediction" chart works*
+Each bar is the trait's coefficient times your standardized value, so it shows how far that trait moves your log-odds compared with an average respondent.
+
+[Code on GitHub](https://github.com/eahashie/linkedIn-user-prediction-app)
+""")
 
 left, right = st.columns(2)
 
@@ -160,14 +180,16 @@ with right:
         .properties(height=260)
     )
     st.altair_chart(chart, width="stretch")
-    st.caption("Updates as you change your inputs.")
+    st.caption("This chart updates on its own as you change your inputs. "
+               "Your chance of using LinkedIn only updates when you click **Predict**.")
 
     if "prob" in st.session_state:
         prob = st.session_state.prob
         avg = ss["sm_li"].mean()
         pct_below = (all_scores < prob).mean()
+        diff = int(round((prob - avg) * 100))
         st.metric("Chance you use LinkedIn", f"{prob:.0%}",
-                  delta=f"{(prob - avg) * 100:+.0f} pts vs. average")
+                  delta=f"{diff:+d} {'pt' if abs(diff) == 1 else 'pts'} vs. average")
         st.progress(prob)
         if prob >= avg:
             st.write(f"You're **more likely** than the average person to use "
@@ -178,7 +200,7 @@ with right:
                      f"LinkedIn ({prob:.0%} vs. {avg:.0%} overall). Your score is "
                      f"higher than **{pct_below:.0%}** of people in the survey.")
         if st.session_state.inputs != user.to_dict("records")[0]:
-            st.caption("Inputs changed since your last prediction. Click Predict again.")
+            st.warning("You changed your inputs. Click **Predict** to see your updated chance.")
 
 # ---------- For marketers: choosing a cutoff ----------
 st.divider()
@@ -186,10 +208,9 @@ with st.expander("Are you a marketer? See who you should target"):
     st.write(
         "Every person gets a score from 0 to 1, and you choose the cutoff: anyone "
         "above it sees your ad. Set it **low** and you reach most of the real users, "
-        "but a good chunk of the budget goes to people who aren't on LinkedIn. Set "
-        "it **high** and you waste less, but you miss people you wanted. Neither is "
-        "wrong. It comes down to whether budget or reach matters more for the "
-        "campaign. The numbers below come from 252 people the model never saw "
+        "but more of the budget goes to people who aren't on LinkedIn. Set it "
+        "**high** and you waste less, but you miss more users. The right choice "
+        "depends on whether budget or reach matters more for the campaign. The numbers below come from 252 people the model never saw "
         "during training."
     )
     c1, c2 = st.columns([1, 2])
@@ -209,8 +230,6 @@ with st.expander("Are you a marketer? See who you should target"):
                   help="Precision")
         m3.metric("Spend wasted on non-users", f"${fp * cost:,.0f}",
                   help=f"{fp} non-users targeted x ${cost:.2f}")
-        st.caption(f"Model AUC on held-out data: {roc_auc_score(y_test, test_probs):.2f} "
-                   "(0.5 = random guessing, 1.0 = perfect).")
 
 # ---------- Patterns in the data ----------
 with st.expander("See more about LinkedIn usage patterns in the survey data"):
@@ -241,11 +260,11 @@ with st.expander("See more about LinkedIn usage patterns in the survey data"):
 
     a, b = st.columns(2)
     a.altair_chart(rate_chart("income", INCOME_SHORT, title="Income"), width="stretch")
-    a.caption("The real jump happens at about $75k. Below that, usage barely moves.")
+    a.caption("Usage jumps at about $75k. Below that level, it stays fairly flat.")
     b.altair_chart(rate_chart("education", EDU_SHORT, color="#2F855A", title="Education"),
                    width="stretch")
-    b.caption("A bachelor's degree is roughly where LinkedIn becomes the norm. Oddly, people "
-              "with some grad school use it more than those who finished.")
+    b.caption("Usage rises sharply at the bachelor's level. People with some grad "
+              "school use it more than those who finished a graduate degree.")
 
     ss_age = ss.assign(age_group=pd.cut(ss["age"], [17, 29, 39, 49, 64, 98],
                                         labels=[1, 2, 3, 4, 5]).astype(int))
@@ -263,7 +282,7 @@ with st.expander("See more about LinkedIn usage patterns in the survey data"):
         width="stretch",
     )
     st.caption("Usage stays flat through the working years, then drops sharply after 65. "
-               "Retirement, more than age itself, is probably what changes things.")
+               "Retirement likely explains much of that drop.")
 
     x, y_, z = st.columns(3)
     x.altair_chart(rate_chart("parent", {0: "Not a parent", 1: "Parent"}, color="#6B46C1",
@@ -280,4 +299,10 @@ with st.expander("See more about LinkedIn usage patterns in the survey data"):
 st.caption(
     "A caveat: this is self-reported survey data with only six inputs, and people "
     "who skipped questions were left out. Read the numbers as a rough estimate."
+)
+
+st.markdown(
+    "Built by **Eunice Ahashie** · "
+    "[LinkedIn](https://www.linkedin.com/in/eunice-ahashie/) · "
+    "[GitHub](https://github.com/eahashie)"
 )

@@ -52,7 +52,7 @@ The app lets you move the cutoff and enter a cost per ad to see the trade-off in
 1. **Prediction:** pick your traits and get your chance of using LinkedIn, compared with the survey average.
 2. **What drives your prediction:** a chart showing which traits raise or lower your score compared with an average respondent.
 3. **For marketers (dropdown):** a cutoff slider with users reached, precision and wasted spend.
-4. **About this app:** a sidebar that explains the project in plain language, with technical details for those who want them.
+4. **About this app (dropdown):** explains the project in plain language, with technical details for those who want them.
 5. **Usage patterns:** actual LinkedIn usage rates in the survey by income, education, age group, parent status, marital status and gender.
 
 ## Limitations
