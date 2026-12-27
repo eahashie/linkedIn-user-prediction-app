@@ -1,11 +1,12 @@
-# LinkedIn User Prediction App
+# The LinkedIn Lens
+*A demographic model of LinkedIn usage*
 
 A Streamlit app that estimates how likely someone is to use LinkedIn from six demographic traits, and shows a marketing team how to pick who to target.
 
 **Live app:** https://linkedin-usage-prediction.streamlit.app/
 
 ## The question
-If you are paying to promote something on LinkedIn, or deciding where to reach a professional audience, which people are actually on the platform? This project uses survey data to predict LinkedIn use from income, education, age, gender, marital status and parent status.
+If you're paying to put something in front of professionals on LinkedIn, the first thing you need to know is who is actually there. This project uses survey data to predict LinkedIn use from income, education, age, gender, marital status and parent status. Then it goes a step further and shows how that prediction can guide who a company targets.
 
 ## Data
 - Pew Research Center social media survey (`social_media_usage.csv`), 1,502 U.S. adults
@@ -48,10 +49,11 @@ The model gives each person a score, and a marketing team decides the cutoff for
 The app lets you move the cutoff and enter a cost per ad to see the trade-off in dollars.
 
 ## App features
-1. **Prediction:** pick your traits and get your chance of using LinkedIn.
+1. **Prediction:** pick your traits and get your chance of using LinkedIn, compared with the survey average.
 2. **What drives your prediction:** a chart showing which traits raise or lower your score compared with an average respondent.
-3. **For marketers:** a cutoff slider with users reached, precision and wasted spend.
-4. **Usage patterns:** actual LinkedIn usage rates in the survey by income, education, age group, parent status, marital status and gender.
+3. **For marketers (dropdown):** a cutoff slider with users reached, precision and wasted spend.
+4. **About this app:** a sidebar that explains the project in plain language, with technical details for those who want them.
+5. **Usage patterns:** actual LinkedIn usage rates in the survey by income, education, age group, parent status, marital status and gender.
 
 ## Limitations
 - Self-reported survey data from one point in time
@@ -72,6 +74,8 @@ The app trains the model from `ss_cleaned.csv` when it starts (under a second), 
 ## Project structure
 ```
 ├── linkedIn.py        # Streamlit app (trains the model on startup)
+├── .streamlit/
+│   └── config.toml    # Color theme and toolbar settings
 ├── ss_cleaned.csv     # Cleaned survey data
 ├── requirements.txt   # Python dependencies
 └── README.md
