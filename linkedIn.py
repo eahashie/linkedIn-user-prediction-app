@@ -10,13 +10,14 @@ from sklearn.metrics import precision_score
 
 st.set_page_config(page_title="The LinkedIn Lens", layout="wide")
 
-# Hide Streamlit's toolbar (Fork, GitHub and menu icons) for a cleaner look
+# Hide the Fork, GitHub and menu icons, but keep the button that reopens the sidebar
 st.markdown(
     """
     <style>
-    [data-testid="stToolbar"] {display: none !important;}
     [data-testid="stToolbarActions"] {display: none !important;}
-    #MainMenu {display: none !important;}
+    [data-testid="stMainMenu"], #MainMenu {display: none !important;}
+    [data-testid="stExpandSidebarButton"],
+    [data-testid="stSidebarCollapsedControl"] {display: flex !important; visibility: visible !important;}
     </style>
     """,
     unsafe_allow_html=True,
