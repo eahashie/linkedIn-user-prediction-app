@@ -1,97 +1,84 @@
 # LinkedIn User Prediction App
-A Streamlit application that predicts the likelihood that an individual uses LinkedIn based on demographic characteristics.
 
-## Overview
-This project builds and deploys a logistic regression model trained on survey data to estimate the probability that a person uses LinkedIn. Users adjust demographic inputs such as income, education, gender, age, marital status, and parent status. The app returns a prediction along with interactive visual insights based on the underlying dataset.
+A Streamlit app that estimates how likely someone is to use LinkedIn from six demographic traits, and shows a marketing team how to pick who to target.
 
-## Live App
-https://linkedin-usage-prediction.streamlit.app/
+**Live app:** https://linkedin-usage-prediction.streamlit.app/
 
-## Project Structure
-├── linkedIn.py                 # Streamlit application  
-├── user_prediction_model.pkl   # Saved logistic regression model  
-├── ss_cleaned.csv              # Cleaned dataset used for visualizations  
-├── requirements.txt            # Python dependencies  
-└── README.md                   # Documentation  
+## The question
+If you are paying to promote something on LinkedIn, or deciding where to reach a professional audience, which people are actually on the platform? This project uses survey data to predict LinkedIn use from income, education, age, gender, marital status and parent status.
 
-## How the Model Works
-A logistic regression classifier was trained on a cleaned social media usage dataset.  
-The target variable is LinkedIn usage (1 = uses LinkedIn, 0 = does not use LinkedIn).
+## Data
+- Pew Research Center social media survey (`social_media_usage.csv`), 1,502 U.S. adults
+- 1,260 rows remain after removing "don't know" and refused answers for income, education and age
+- About 1 in 3 respondents use LinkedIn
+- `ss_cleaned.csv` holds the cleaned columns: `sm_li` (1 = uses LinkedIn), `income` (1-9), `education` (1-8), `parent`, `married`, `female`, `age`
 
-Features included in the model:
-- Income level  
-- Education level  
-- Parent status  
-- Marital status  
-- Gender  
-- Age  
+## Model
+- Logistic regression with standardized features, trained on 80% of the data (stratified split) and tested on the other 20%
+- Test AUC: **0.79**
+- A random forest scored a slightly higher AUC (0.80), but logistic regression was kept because its coefficients are easy to explain to a non-technical team
 
-The model outputs:
-- A predicted class (LinkedIn User or Not a User)  
-- A probability score  
+### What drives LinkedIn use
+Odds ratios per one-step change, holding the other traits constant:
 
-## Application Features
+| Trait | Effect on odds of using LinkedIn |
+|---|---|
+| Education (one level up) | +38% |
+| Income (one bracket up) | +28% |
+| Age (one year older) | -2.5% |
+| Female | -32% |
+| Parent | +21% (weaker effect) |
+| Married | -14% (weaker effect) |
 
-### 1. User Input Panel
-Users select demographic attributes that the model uses to calculate a personalized LinkedIn usage probability.
+Education and income matter most. For example, a 42-year-old married woman with a graduate degree and $100-150k income has about a 60% chance of using LinkedIn. The same profile at 82 drops to about 36%.
 
-### 2. Prediction Output
-When the user clicks the Predict button, the app displays:
-- Predicted class  
-- Probability of LinkedIn usage  
+### Choosing a cutoff
+The model gives each person a score, and a marketing team decides the cutoff for who gets targeted. On the 252 held-out respondents:
 
-### 3. Interactive Insights
-A “Learn More” section displays Altair charts illustrating LinkedIn usage patterns by:
-- Income  
-- Education  
-- Age  
-- Parent status  
-- Marital status  
-- Gender  
+| Cutoff | Users reached (recall) | Ads hitting a real user (precision) | People targeted |
+|---|---|---|---|
+| 0.3 | 79% | 50% | 132 |
+| 0.4 | 66% | 56% | 98 |
+| 0.5 | 44% | 66% | 56 |
+| 0.6 | 35% | 76% | 38 |
 
-These visualizations provide context for understanding how different demographic groups behave in the dataset.
+- If ad spend is tight, a higher cutoff (around 0.5-0.6) cuts waste.
+- If the goal is reach, such as an awareness campaign, a lower cutoff (around 0.3-0.4) finds more users.
 
-## Technologies Used
-- Python  
-- Streamlit  
-- scikit-learn  
-- pandas  
-- numpy  
-- Altair  
+The app lets you move the cutoff and enter a cost per ad to see the trade-off in dollars.
 
-## Installation Instructions
+## App features
+1. **Prediction:** pick your traits and get your chance of using LinkedIn.
+2. **What drives your prediction:** a chart showing which traits raise or lower your score compared with an average respondent.
+3. **For marketers:** a cutoff slider with users reached, precision and wasted spend.
+4. **Usage patterns:** actual LinkedIn usage rates in the survey by income, education, age group, parent status, marital status and gender.
 
-### 1. Clone the repository
+## Limitations
+- Self-reported survey data from one point in time
+- Only six demographic inputs. Job type, industry and job-search status would likely predict much better.
+- Rows with missing answers were dropped, which may skew the sample
+- "Don't know" answers for parent, marital status and gender were coded as 0
+
+## Run it locally
+```bash
 git clone https://github.com/eahashie/linkedIn-user-prediction-app.git
-
 cd linkedIn-user-prediction-app
+pip install -r requirements.txt
+streamlit run linkedIn.py
+```
 
-### 2. Install dependencies
+The app trains the model from `ss_cleaned.csv` when it starts (under a second), so there is no pickle file to keep in sync with library versions.
 
-### 3. Run the application
+## Project structure
+```
+├── linkedIn.py        # Streamlit app (trains the model on startup)
+├── ss_cleaned.csv     # Cleaned survey data
+├── requirements.txt   # Python dependencies
+└── README.md
+```
 
-## Dataset Information
-The cleaned dataset `ss_cleaned.csv` includes the following variables:
-- sm_li (LinkedIn user indicator)  
-- income  
-- education  
-- parent  
-- married  
-- female  
-- age  
-
-These variables were created through preprocessing of the original survey dataset `social_media_usage.csv`.
-
-## Model File
-`user_prediction_model.pkl` contains the trained logistic regression model created using scikit-learn.
+## Built with
+Python, pandas, scikit-learn, Streamlit, Altair
 
 ## Author
-Eunice Ahashie  
-Georgetown MSBA Candidate  
-Data Analytics and Business Modeling  
-
-## Future Enhancements
-- Add alternative machine learning models  
-- Integrate more advanced interpretability methods  
-- Improve the user interface  
-- Add batch prediction functionality  
+Eunice Ahashie, Georgetown MSBA
