@@ -67,19 +67,9 @@ def train_model():
 
 ss = load_data()
 model, y_test, test_probs = train_model()
-all_scores = model.predict_proba(ss[FEATURES])[:, 1]
-scaler = model.named_steps["standardscaler"]
-logit = model.named_steps["logisticregression"]
 
-
-st.title("The LinkedIn Lens")
-st.markdown("##### A demographic model of LinkedIn usage")
-st.write(
-    "Are you likely to be on LinkedIn? Fill in a few details, click **Predict**, "
-    "and see where you land compared with everyone else in the survey."
-)
-
-with st.expander("About this app"):
+# ---------- Sidebar ----------
+with st.sidebar.expander("About this app"):
     st.markdown("""
 **What it does:**  
 Enter a few details about yourself, such as income, education and age, and the
@@ -103,9 +93,10 @@ be read as estimates.
 **Who it's for:**  
 Marketers deciding who to target, and anyone curious about how their profile
 compares with the survey.
+""")
 
-**For the technical folks:**
-
+with st.sidebar.expander("Technical methods"):
+    st.markdown("""
 *Data prep*
 - Source: Pew Research Center social media survey, 1,502 respondents
 - Target: `sm_li` = 1 if the respondent uses LinkedIn (question `web1h`), else 0. About 33% are users.
@@ -132,6 +123,24 @@ Each bar is the trait's coefficient times your standardized value, so it shows h
 
 [Code on GitHub](https://github.com/eahashie/linkedIn-user-prediction-app)
 """)
+
+st.sidebar.markdown(
+    "Built by **Eunice Ahashie**  \n"
+    "[LinkedIn](https://www.linkedin.com/in/eunice-ahashie/) · "
+    "[GitHub](https://github.com/eahashie)"
+)
+all_scores = model.predict_proba(ss[FEATURES])[:, 1]
+scaler = model.named_steps["standardscaler"]
+logit = model.named_steps["logisticregression"]
+
+
+st.title("The LinkedIn Lens")
+st.markdown("##### A demographic model of LinkedIn usage")
+st.write(
+    "Are you likely to be on LinkedIn? Fill in a few details, click **Predict**, "
+    "and see where you land compared with everyone else in the survey."
+)
+
 
 left, right = st.columns(2)
 
@@ -300,6 +309,8 @@ st.caption(
     "A caveat: this is self-reported survey data with only six inputs, and people "
     "who skipped questions were left out. Read the numbers as a rough estimate."
 )
+
+st.caption("To learn more about the app and how the model works, open the sidebar.")
 
 st.markdown(
     "Built by **Eunice Ahashie** · "
